@@ -1,4 +1,4 @@
-const key='voxink-v6'
+const key='voxink-v7'
 const files=['./','index.html','app.js','locales.js','engine.js','capture.js','style.css','192.png','512.png','manifest.webmanifest','tinyasr.wasm','zh.tzf.gz','silero_vad.onnx.gz']
 self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files)).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(caches.keys().then(names=>Promise.all(names.filter(n=>n.startsWith('voxink-')&&n!==key).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))
