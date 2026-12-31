@@ -13,12 +13,18 @@ VoxInk turns spoken Mandarin into editable text in your browser. Record live or 
 3. Stop recording to edit the text. Record again to append a new line while keeping your edits. Use the pencil icon to start a new transcript.
 4. Open the clock icon to see recently edited transcripts first. The trash icon asks for confirmation before deleting a transcript.
 
+## Download or import a model
+
+The first download shows progress, size and transfer speed. A stalled request times out after 20 seconds without data. Each file gets up to three automatic retries. Verified files are kept. Select Retry or use Import model to open the original `VoxInk-Models.zip` without extracting it. Once ready, the download icon next to the status reopens the import controls.
+
+The pack includes the Chinese model, voice detector and WebAssembly engine. Importing `zh.tzf.gz` alone requires the other two files to be cached or available online. The app verifies the files locally. Open the web app at least once before going offline, or use the Windows installer with bundled models.
+
 ## Install and use offline
 
 | Device | Installation |
 | --- | --- |
-| iPhone or iPad | Open in Safari, tap Share, then Add to Home Screen |
-| Android | In Chrome, choose Install app or Add to Home screen |
+| iPhone or iPad | Tap Share at the top right. If Add to Home Screen is missing, use the Share menu in the Safari toolbar. |
+| Android | Tap Install at the top right and confirm. If no prompt appears, choose Install app or Add to Home screen in Chrome. |
 | Desktop | Open in Edge or Chrome and choose the browser’s install option |
 
 Launch the installed app online once and let it finish caching the model and app files. Reopen offline to check. Each device runs independently. After scanning the desktop QR code, your phone runs its own model and the computer can be switched off.

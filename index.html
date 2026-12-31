@@ -8,7 +8,10 @@
 <label><select id="lang" aria-label="识别语言"><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option></select></label></div>
 <div id="rec"><div id="time" dir="ltr">00:00:00</div><canvas></canvas><div class="controls"><button class="primary" id="start"><i data-i="mic"></i>开始录音</button><button id="pause" hidden>暂停</button></div></div>
 <button id="drop" hidden><i data-i="upload"></i><b>选择音频或拖放到这里</b><small>MP3 · WAV · M4A</small></button><input type="file" accept="audio/*,.m4a,.wav,.mp3" hidden id="pick">
-<div id="status" role="status">正在加载本地模型…</div></section>
+<div id="modelBar"><div id="status" role="status">正在加载本地模型…</div><button id="modelToggle" hidden><i data-i="download"></i></button></div>
+<div id="modelTools" hidden><progress id="modelMeter" hidden max="1"></progress><small id="modelStats"></small>
+<button id="retry" hidden></button><button id="chooseModel"></button>
+<input type="file" hidden id="modelPick"></div></section>
 <section class="paper"><div class="row"><h2><i data-i="doc"></i>转写文本</h2><span></span><button id="fresh"></button><button id="copy"><i data-i="copy"></i>复制</button><button id="save"><i data-i="download"></i>导出 TXT</button></div>
 <textarea aria-label="转写文本" placeholder="录音或导入音频后，转写内容会显示在这里…" spellcheck="false"></textarea>
 <div class="row meta"><small id="count">0 字</small><span></span></div></section>

@@ -64,3 +64,34 @@ const messages={
  insecure:'实时录音需 HTTPS|即時錄音需要 HTTPS|Live recording requires HTTPS|Enregistrement en direct via HTTPS uniquement|La grabación en vivo requiere HTTPS|録音には HTTPS が必要です|Live-Aufnahme erfordert HTTPS'
 }
 const t=k=>messages[k].split('|')[codes.indexOf(ui)]
+
+Object.assign(messages,{
+ fetching:'正在下载模型|正在下載模型|Downloading model|Téléchargement du modèle|Descargando modelo|モデルをダウンロード中|Modell wird geladen',
+ retry:'重试|重試|Retry|Réessayer|Reintentar|再試行|Erneut versuchen',
+ waiting:'连接中断，自动重试|連線中斷，自動重試|Connection interrupted. Retrying|Connexion interrompue. Nouvel essai|Conexión interrumpida. Reintentando|接続中断。再試行中|Verbindung unterbrochen. Neuer Versuch',
+ netFail:'下载中断，请检查网络后重试，或导入模型|下載中斷，請檢查網路或匯入模型|Download failed. Check your connection or import the model.|Échec du téléchargement. Vérifiez le réseau ou importez le modèle.|Error de descarga. Revisa la red o importa el modelo.|ダウンロード失敗。接続を確認するかモデルを読み込んでください。|Download fehlgeschlagen. Netzwerk prüfen oder Modell importieren.',
+ disconnected:'当前离线，请联网或导入完整模型包|目前離線，請連網或匯入完整模型包|Offline. Connect or import the full model pack.|Hors ligne. Connectez-vous ou importez le pack complet.|Sin conexión. Conéctate o importa el paquete completo.|オフラインです。接続するかモデル一式を読み込んでください。|Offline. Verbindung herstellen oder Modellpaket importieren.',
+ importModel:'导入模型|匯入模型|Import model|Importer le modèle|Importar modelo|モデルを読み込む|Modell importieren',
+ badFile:'文件不匹配，请选用原版 VoxInk-Models.zip 或 zh.tzf.gz|檔案不符，請選用原版 VoxInk-Models.zip 或 zh.tzf.gz|Select the original VoxInk-Models.zip or zh.tzf.gz|Sélectionnez le fichier original VoxInk-Models.zip ou zh.tzf.gz|Elige el original VoxInk-Models.zip o zh.tzf.gz|元の VoxInk-Models.zip または zh.tzf.gz を選択してください|Originaldatei VoxInk-Models.zip oder zh.tzf.gz auswählen',
+ checking:'正在校验模型…|正在驗證模型…|Verifying model…|Vérification du modèle…|Verificando modelo…|モデルを確認中…|Modell wird geprüft…',
+ starting:'正在启动识别引擎…|正在啟動辨識引擎…|Starting recognizer…|Démarrage du moteur…|Iniciando motor…|認識を開始中…|Erkennung startet…',
+ share:'共享应用|分享應用程式|Share app|Partager l’application|Compartir aplicación|アプリを共有|App teilen',
+ copyLink:'复制链接|複製連結|Copy link|Copier le lien|Copiar enlace|リンクをコピー|Link kopieren',
+ openChrome:'用 Chrome 打开|用 Chrome 開啟|Open in Chrome|Ouvrir dans Chrome|Abrir en Chrome|Chrome で開く|In Chrome öffnen',
+ systemInstall:'浏览器暂未提供安装弹窗|瀏覽器尚未提供安裝提示|Install prompt unavailable|Installation automatique indisponible|Instalación directa no disponible|インストール画面を開けません|Installationsdialog nicht verfügbar',
+ cacheWarning:'本次可用，离线保存失败|本次可用，離線儲存失敗|Ready for this session. Offline storage unavailable.|Prêt pour cette session. Cache indisponible.|Listo. No se pudo guardar sin conexión.|使用できますが、オフライン保存できません。|Bereit. Offline-Speicherung fehlgeschlagen.'
+})
+const iphone=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+const android=/Android/i.test(navigator.userAgent)
+let nativeInstall=null
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault()
+ nativeInstall=e
+ const action=document.querySelector('#nativeAction')
+ if(action)action.hidden=false
+})
+window.addEventListener('appinstalled',()=>{
+ nativeInstall=null
+ document.querySelector('#install').hidden=true
+ if(document.querySelector('#nativeAction'))document.querySelector('dialog').close()
+})

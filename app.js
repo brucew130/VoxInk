@@ -8,9 +8,10 @@ try{records=JSON.parse(localStorage.getItem('notes')||'[]')}catch{}
 function tip(t){$('output').hidden=false;$('output').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('output').hidden=true,3500)}
 let statusKey='loading',statusReady=false,statusSuffix=''
 function status(key,ready=false,suffix=''){statusKey=key;statusReady=ready;statusSuffix=suffix;statusEl.textContent=t(key)+suffix;statusEl.classList.toggle('ok',ready)}
-function idle(){status(isSecureContext?'ready':'insecure',true)}
+function idle(){status(cacheWarning?'cacheWarning':isSecureContext?'ready':'insecure',!cacheWarning)}
 function controls(){
  for(const k of ['file','mic','lang','historyBtn','fresh'])id(k).disabled=busy
+ id('modelToggle').disabled=busy;choose.disabled=busy||statusKey==='starting'&&!ok
  start.disabled=!ok||(busy&&!live);drop.disabled=!ok||busy
  start.innerHTML=live?icon('stop')+t('stop'):icon('mic')+(out.value.trim()?t('append'):t('start'))
  pause.hidden=!live;tool(pause,paused?'resume':'pause',paused?'resume':'pause')
@@ -60,15 +61,9 @@ function draw(){
 window.onresize=draw;draw()
 function mode(isFile){id('rec').hidden=isFile;drop.hidden=!isFile;id('file').setAttribute('aria-pressed',isFile);id('mic').setAttribute('aria-pressed',!isFile);draw();if(ok)idle()}
 id('mic').onclick=()=>mode(false);id('file').onclick=()=>mode(true)
-const engine=new Worker('engine.js'),model='zh.tzf'
+let engine
+const model='zh.tzf'
 const send=(type,data={},transfer=[])=>engine.postMessage({type,file:model,lang:id('lang').value,...data},transfer)
-async function get(name){
- const res=await fetch(name)
- if(!res.ok)throw Error(name)
- let buf=await res.arrayBuffer()
- if(new Uint8Array(buf)[0]===31)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
- return buf
-}
 function release(){
  live=paused=false
  stream?.getTracks().forEach(t=>t.stop());stream=null
@@ -78,8 +73,7 @@ function finish(msg){
  release();busy=false;controls();save()
  if(msg)status(msg);else if(!out.value||out.value===previousText)status('noSpeech');else idle()
 }
-engine.onerror=e=>{ok=false;finish('fail');console.error(e)}
-engine.onmessage=({data:m})=>{
+function processMessage({data:m}){
  if(m.type==='loaded'){ok=true;idle();controls()}
  if(m.type==='error'){console.error(m.text);finish('fail')}
  if(m.type==='progress')status('working',false,' '+Math.round(100*m.done)+'%')
@@ -97,9 +91,6 @@ engine.onmessage=({data:m})=>{
  }
  if(['filedone','stopped'].includes(m.type))finish()
 }
-Promise.all(['tinyasr.wasm','silero_vad.onnx.gz','zh.tzf.gz'].map(get)).then(([wasm,vad,buf])=>{
- send('init',{wasm,vad},[wasm,vad]);send('model',{buf},[buf])
-}).catch(e=>{status('modelError');console.error(e)})
 function stop(){if(!live)return;release();controls();status('finalizing');send('stop')}
 start.onclick=async()=>{
  if(live)return stop()
@@ -170,12 +161,6 @@ id('historyBtn').onclick=()=>{
  row.append(open,del);list.append(row)
  }
 }
-try{
- const selected=localStorage.getItem('activeNote')
- const last=selected===null?records[0]:records.find(r=>r.id===Number(selected))
- if(last)restore(last)
-}catch{}
-
 Object.assign(paths,{
  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
  qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 0v4m4 0h3m0-7v-1',
@@ -186,6 +171,168 @@ Object.assign(paths,{
  install:'M4 12v8h16v-8M12 15V2m-4 4 4-4 4 4',
  copy:'M8 8h13v13H8zM4 16H3V3h13v1'
 })
+const assets=[{"name": "tinyasr.wasm", "size": 885977, "offset": 42, "sha": "feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7"}, {"name": "silero_vad.onnx.gz", "size": 1936861, "offset": 886067, "sha": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"}, {"name": "zh.tzf.gz", "size": 37248441, "offset": 2822967, "sha": "5c381dab6ed388ac485c957835e3fe0d67edaebf00c98163b0666dabab478eea"}],packSize=40084233
+// Use a separate, version-independent cache so a UI update never evicts a valid model.
+const modelCache='voxink.assets.1'
+const totalSize=assets.reduce((sum,a)=>sum+a.size,0)
+const completed=new Map()
+let loadId=0,request,engineWatch,cacheWarning=false
+const meter=id('modelMeter'),stats=id('modelStats'),retry=id('retry'),choose=id('chooseModel')
+function modelLabels(){
+ retry.textContent=t('retry')
+ choose.innerHTML=icon('upload')+t('importModel')
+ label(meter,'fetching')
+ label(id('modelPick'),'importModel')
+ label(id('modelToggle'),'importModel')
+}
+function showProgress(done,rate){
+ meter.hidden=false;meter.value=done/totalSize
+ stats.textContent=Math.floor(100*meter.value)+'%  ·  '+(done/1e6).toFixed(1)+' / '+(totalSize/1e6).toFixed(1)+' MB'+
+  (rate==null?'':'  ·  '+(rate<1e6?Math.round(rate/1000)+' KB/s':(rate/1e6).toFixed(1)+' MB/s'))
+}
+function modelFailed(key){
+ clearTimeout(engineWatch)
+ ok=false;controls();status(key)
+ retry.hidden=false;id('modelTools').hidden=false;choose.disabled=false
+}
+async function valid(a,b){
+ if(b.byteLength!==a.size)return false
+ const h=await crypto.subtle.digest('SHA-256',b)
+ return Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('')===a.sha
+}
+async function keep(a,b){
+ completed.set(a.name,b)
+ if(desktop)return
+ try{await (await caches.open(modelCache)).put(a.name,new Response(b.slice(0)))}catch{cacheWarning=true}
+}
+async function cached(a){
+ if(completed.has(a.name))return completed.get(a.name)
+ if(desktop)return
+ try{
+  const store=await caches.open(modelCache)
+  const hit=await store.match(a.name)
+  if(hit){
+   const b=await hit.arrayBuffer()
+   if(await valid(a,b)){completed.set(a.name,b);return b}
+   await store.delete(a.name)
+  }
+ }catch{cacheWarning=true}
+}
+async function fetchPart(a,base,run){
+ for(let attempt=0;attempt<4;attempt++){
+  if(run!==loadId)return
+  if(attempt){
+   status(navigator.onLine?'waiting':'disconnected',false,' · '+attempt+'/3')
+   await new Promise(resolve=>setTimeout(resolve,1000*2**attempt))
+   if(run!==loadId)return
+  }
+  const controller=new AbortController()
+  request=controller
+  let alarm,ticker
+  function watchdog(){clearTimeout(alarm);alarm=setTimeout(()=>controller.abort(),20000)}
+  let n=0,bytes=0,stamp=performance.now()
+  try{
+   watchdog()
+   status(desktop?'loading':'fetching')
+   showProgress(base,null)
+   const res=await fetch(a.name,{signal:controller.signal,cache:attempt?'reload':'default'})
+   if(!res.ok)throw Error('HTTP '+res.status)
+   const reader=res.body.getReader(),buf=new Uint8Array(a.size)
+   ticker=setInterval(()=>{
+    if(run!==loadId)return
+    const now=performance.now()
+    showProgress(base+n,(n-bytes)*1000/(now-stamp));bytes=n;stamp=now
+   },500)
+   while(true){
+    const part=await reader.read()
+    if(run!==loadId)return
+    if(part.done)break
+    watchdog()
+    buf.set(part.value,n);n+=part.value.length
+   }
+   clearTimeout(alarm);clearInterval(ticker)
+   if(!await valid(a,buf.buffer))throw Error('Invalid resource '+a.name)
+   if(run!==loadId)return
+   await keep(a,buf.buffer)
+   return buf.buffer
+  }catch(e){
+   controller.abort()
+   if(run!==loadId)return
+   console.warn(a.name,e)
+   if(attempt===3)throw Error(navigator.onLine?'netFail':'disconnected')
+  }finally{clearTimeout(alarm);clearInterval(ticker)}
+ }
+}
+async function unpack(b){
+ return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+}
+async function boot(file){
+ const run=++loadId
+ request?.abort();clearTimeout(engineWatch)
+ ok=false;controls();retry.hidden=true
+ id('modelTools').hidden=false;id('modelToggle').hidden=true
+ stats.textContent='';meter.hidden=true;choose.disabled=false
+ status(file?'checking':'loading')
+ try{
+  if(file){
+   // Only exact, verified release bytes are accepted, including executable WASM.
+   const incoming=[]
+   for(const a of assets){
+    if(file.size!==packSize&&a.name!=='zh.tzf.gz')continue
+    if(file.size!==packSize&&file.size!==a.size)throw Error('badFile')
+    const pos=file.size===packSize?a.offset:0
+    const b=await file.slice(pos,pos+a.size).arrayBuffer()
+    if(!await valid(a,b))throw Error('badFile')
+    incoming.push([a,b])
+   }
+   if(run!==loadId)return
+   for(const [a,b] of incoming)await keep(a,b)
+  }
+  let done=0
+  const files=[]
+  for(const a of assets){
+   let b=await cached(a)
+   if(run!==loadId)return
+   if(!b)b=await fetchPart(a,done,run)
+   if(run!==loadId)return
+   files.push(b);done+=a.size
+   if(!meter.hidden)showProgress(done,null)
+  }
+  status('starting');choose.disabled=true
+  const wasm=files[0].slice(0),vad=await unpack(files[1]),buf=await unpack(files[2])
+  if(run!==loadId)return
+  if(engine)engine.terminate()
+  const w=engine=new Worker('engine.js')
+  engineWatch=setTimeout(()=>{if(engine===w){w.terminate();modelFailed('modelError')}},45000)
+  w.onerror=e=>{if(w!==engine)return;if(busy)finish('fail');modelFailed('modelError');console.error(e)}
+  w.onmessage=e=>{
+   if(engine!==w)return
+   if(e.data.type==='ready'){send('model',{buf},[buf]);return}
+   if(e.data.type==='error'&&!ok){modelFailed('modelError');console.error(e.data.text);return}
+   if(e.data.type==='loaded'){
+    clearTimeout(engineWatch);completed.clear()
+    meter.hidden=true;stats.textContent='';choose.disabled=false
+    id('modelTools').hidden=true;id('modelToggle').hidden=false
+   }
+   processMessage(e)
+  }
+  send('init',{wasm,vad},[wasm,vad])
+ }catch(e){
+  if(run!==loadId)return
+  console.error(e)
+  modelFailed(['netFail','disconnected','badFile'].includes(e.message)?e.message:'modelError')
+ }
+}
+retry.onclick=()=>boot()
+choose.onclick=()=>id('modelPick').click()
+id('modelPick').onchange=e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(file&&!busy)boot(file)
+}
+id('modelToggle').onclick=()=>{id('modelTools').hidden=!id('modelTools').hidden}
+window.addEventListener('online',()=>{if(!ok&&!retry.hidden&&['netFail','disconnected'].includes(statusKey))boot()})
+window.addEventListener('offline',()=>{if(!ok&&statusKey==='fetching'){status('disconnected');request?.abort()}})
+
 const desktop=document.documentElement.hasAttribute('data-desktop')
 const picker=id('ui'),scriptChoice=id('lang')
 for(const code of codes)picker.add(new Option(languages[code],code))
@@ -195,12 +342,13 @@ scriptChoice.onchange=()=>{try{localStorage.setItem('shengjian.script',scriptCho
 function label(el,k){el.title=t(k);el.setAttribute('aria-label',t(k))}
 function tool(el,k,symbol){label(el,k);el.innerHTML=icon(symbol);el.classList.add('tool')}
 function renderUI(){
+ modelLabels()
  document.documentElement.lang=ui
  document.title=t('brand')+' · '+t('text')
  $('nav strong').textContent=t('brand')
  label(picker,'language');label(scriptChoice,'script')
  scriptChoice.options[0].text=t('simple');scriptChoice.options[1].text=t('traditional')
- for(const [name,key,symbol] of [['historyBtn','history','history'],['install',desktop?'phone':'install',desktop?'qr':'install'],['copy','copy','copy'],['save','save','download'],['fresh','fresh','compose'],['closeBtn','close','close']])tool(id(name),key,symbol)
+ for(const [name,key,symbol] of [['historyBtn','history','history'],['install',desktop?'phone':iphone?'share':'install',desktop?'qr':iphone?'install':'download'],['copy','copy','copy'],['save','save','download'],['fresh','fresh','compose'],['closeBtn','close','close']])tool(id(name),key,symbol)
  for(const key of ['mic','file']){label(id(key),key);id(key).innerHTML=icon(key)+t(key)}
  $('#drop b').textContent=t('drop')
  $('.paper h2').innerHTML=icon('doc')+t('text')
@@ -220,14 +368,61 @@ function installGuide(){
  line('p','Android · '+t('android'))
  line('small',t('setup'))
 }
+const appLink=new URL('./',location.href).href
+function installFallback(){
+ modal(t('install'),'')
+ const add=(tag,txt)=>{const el=document.createElement(tag);el.textContent=txt;list.append(el);return el}
+ add('p',t(iphone?'apple':'android'))
+ if(!iphone){
+  add('small',t('systemInstall'))
+  const action=add('button',t('install'))
+  action.id='nativeAction';action.hidden=!nativeInstall
+  action.onclick=()=>{dialog.close();installApp()}
+  if(android&&!/Chrome\//.test(navigator.userAgent.split('; wv')[0])){
+   const chrome=add('a',t('openChrome'))
+   chrome.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'
+  }
+ }
+ const copy=add('button',t('copyLink'))
+ copy.prepend(iconElement('copy'))
+ copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(appLink);copy.textContent=t('copied')}
+  catch{const field=add('input','');field.value=appLink;field.select()}
+ }
+ if(navigator.share&&!iphone){
+  const share=add('button',t('share'))
+  share.prepend(iconElement('install'))
+  share.onclick=()=>navigator.share({title:t('brand'),url:appLink}).catch(()=>{})
+ }
+}
+function iconElement(key){const el=document.createElement('i');el.innerHTML=icon(key);return el}
+async function installApp(){
+ if(iphone&&navigator.share){
+  try{
+   await navigator.share({url:appLink})
+   return
+  }catch(e){if(e.name==='AbortError'){tip(t('apple'));return}}
+ }
+ if(nativeInstall){
+  const event=nativeInstall;nativeInstall=null
+  try{await event.prompt();return}catch(e){console.warn(e)}
+ }
+ installFallback()
+}
+try{
+ const selected=localStorage.getItem('activeNote')
+ const last=selected===null?records[0]:records.find(r=>r.id===Number(selected))
+ if(last)restore(last)
+}catch{}
+
+
 renderUI()
 if(desktop){
  id('install').onclick=installGuide
  if(location.hash==='#phone'){history.replaceState(null,'',location.pathname);installGuide()}
 }else{
- window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstall=e})
- id('install').onclick=async()=>{if(promptInstall){await promptInstall.prompt();promptInstall=null}else installGuide()}
+ id('install').onclick=installApp
  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)id('install').hidden=true
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>tip(t('offline')))
 }
-
+boot()

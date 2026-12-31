@@ -45,3 +45,16 @@ footer{line-height:1.55;text-align:center}footer svg{flex:none}
  #lang{max-width:46vw}
 }
 @media(max-width:359px){.paper h2 svg{display:none}.paper h2{gap:0;font-size:14px}.paper .tool{width:37px}}
+
+#modelBar{display:flex;align-items:center;justify-content:center;margin:12px auto 0;gap:4px}
+#status{margin:0}#modelToggle{width:32px;height:32px;padding:4px;color:#7c8285}
+#modelToggle svg{width:16px;height:16px}#modelTools{max-width:390px;margin:10px auto 0;text-align:center}
+#modelMeter{accent-color:#f25740;display:block;width:100%;height:7px;border:0;background:#eee;border-radius:8px;overflow:hidden}
+#modelMeter::-webkit-progress-bar{background:#eee}
+#modelMeter::-webkit-progress-value{background:#f25740;border-radius:8px}
+#modelStats{font-variant-numeric:tabular-nums;display:block;margin:6px 0;font-size:12px}
+#modelTools button,#list>button,#list>a{background:#f5f5f4;padding:9px 14px;font-size:13px;gap:6px;display:inline-flex;margin:3px}
+#modelTools button:hover,#list>button:hover{background:#ebecea}
+#modelTools #retry,#list #nativeAction{color:white;background:#d94630}
+#modelTools svg{width:16px;height:16px}
+#list>small{margin-bottom:14px}
