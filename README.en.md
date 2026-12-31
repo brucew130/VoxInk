@@ -1,6 +1,6 @@
 # VoxInk · 声墨
 
-[Open VoxInk](https://brucew130.github.io/shengjian/) · [简体中文](README.md) · [Report an issue](https://github.com/brucew130/shengjian/issues)
+[Open VoxInk](https://brucew130.github.io/voxink/) · [简体中文](README.md) · [Report an issue](https://github.com/brucew130/voxink/issues)
 
 VoxInk turns spoken Mandarin into editable text in your browser. Record live or import audio, correct the transcript, then copy it or download a TXT file. [TinyASR](https://github.com/dkaraush/tinyasr) runs on your device through WebAssembly. No account or API key is required.
 
@@ -8,7 +8,7 @@ VoxInk turns spoken Mandarin into editable text in your browser. Record live or 
 
 ## Quick start
 
-1. [Open the app](https://brucew130.github.io/shengjian/) on Wi-Fi. The first download is about 40 MB.
+1. [Open the app](https://brucew130.github.io/voxink/) on Wi-Fi. The first download is about 40 MB.
 2. Wait for the model to load and choose a Chinese writing system. Grant microphone access to record, or use the audio file icon to import a recording. Format support depends on your browser. Try WAV or MP3 first.
 3. Stop recording to edit the text. Record again to append a new line while keeping your edits. Use the pencil icon to start a new transcript.
 4. Open the clock icon to see recently edited transcripts first. The trash icon asks for confirmation before deleting a transcript.

@@ -1,6 +1,6 @@
 # 声墨 · VoxInk
 
-[打开声墨](https://brucew130.github.io/shengjian/) · [English](README.en.md) · [反馈问题](https://github.com/brucew130/shengjian/issues)
+[打开声墨](https://brucew130.github.io/voxink/) · [English](README.en.md) · [反馈问题](https://github.com/brucew130/voxink/issues)
 
 声墨是一款在浏览器里运行的普通话语音转写工具。可以边说边看文字，也可以导入已有录音，校对后复制或导出 TXT。识别由 [TinyASR](https://github.com/dkaraush/tinyasr) 和 WebAssembly 在设备上完成，无需注册或提供 API 密钥。
 
@@ -8,7 +8,7 @@
 
 ## 第一次使用
 
-1. 用浏览器打开[在线应用](https://brucew130.github.io/shengjian/)。首次加载约 40 MB，建议使用 Wi-Fi。
+1. 用浏览器打开[在线应用](https://brucew130.github.io/voxink/)。首次加载约 40 MB，建议使用 Wi-Fi。
 2. 等待模型就绪，选择简体或繁体。允许麦克风权限后开始录音，或点音频文件图标导入录音。支持的格式取决于浏览器，建议先试 WAV 或 MP3。
 3. 停止录音后可直接修改文字。再次录音会在文末另起一行，保留原文和修改。要另开一篇，点纸笔图标。
 4. 点时钟图标浏览历史，按最近修改时间排列。垃圾桶按钮会先询问再删除。
