@@ -1,6 +1,6 @@
 {
-  "name": "声笺 · 本地语音转写",
-  "short_name": "声笺",
+  "name": "VoxNote · 声笺",
+  "short_name": "VoxNote",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

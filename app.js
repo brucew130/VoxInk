@@ -6,17 +6,18 @@ const out=$('textarea'),start=id('start'),pause=id('pause'),drop=id('drop'),stat
 let ok=false,busy=false,live=false,paused=false,stream,ac,node,frames=0,words=[],timer,docId=0,records=[],promptInstall
 try{records=JSON.parse(localStorage.getItem('notes')||'[]')}catch{}
 function tip(t){$('output').hidden=false;$('output').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('output').hidden=true,3500)}
-function status(t,ready=false){statusEl.textContent=t;statusEl.classList.toggle('ok',ready)}
-function idle(){status(isSecureContext?'本地模型已就绪':'局域网模式 · 可导入录音，实时转写需 HTTPS',true)}
+let statusKey='loading',statusReady=false,statusSuffix=''
+function status(key,ready=false,suffix=''){statusKey=key;statusReady=ready;statusSuffix=suffix;statusEl.textContent=t(key)+suffix;statusEl.classList.toggle('ok',ready)}
+function idle(){status(isSecureContext?'ready':'insecure',true)}
 function controls(){
  for(const k of ['file','mic','lang','historyBtn','fresh'])id(k).disabled=busy
  start.disabled=!ok||(busy&&!live);drop.disabled=!ok||busy
- start.innerHTML=live?icon('stop')+'结束录音':icon('mic')+(out.value.trim()?'追加录音':'开始录音')
- pause.hidden=!live;pause.textContent=paused?'继续':'暂停'
+ start.innerHTML=live?icon('stop')+t('stop'):icon('mic')+(out.value.trim()?t('append'):t('start'))
+ pause.hidden=!live;tool(pause,paused?'resume':'pause',paused?'resume':'pause')
  out.readOnly=busy
  id('copy').disabled=id('save').disabled=!out.value
 }
-function count(){id('count').textContent=out.value.replace(/\s/g,'').length+' 字';id('copy').disabled=id('save').disabled=!out.value}
+function count(){id('count').textContent=out.value.replace(/\s/g,'').length+' '+t('chars');id('copy').disabled=id('save').disabled=!out.value}
 let lastSaved=0
 function remember(){try{localStorage.setItem('activeNote',String(docId))}catch{}}
 function refreshNotes(){
@@ -32,7 +33,7 @@ function save(){
  try{
   localStorage.setItem('notes',JSON.stringify(next))
   records=next;remember();lastSaved=Date.now()
- }catch{tip('无法保存记录，请导出文本')}
+ }catch{tip(t('storage'))}
 }
 function restore(r){
  reset();docId=r.id;out.value=r.text;count();controls();remember()
@@ -56,7 +57,7 @@ function draw(){
  ctx.beginPath();ctx.roundRect(w*x-1.55,(h-size)/2,3.1,size,2);ctx.fill()
  }
 }
-window.onresize=draw;draw();controls()
+window.onresize=draw;draw()
 function mode(isFile){id('rec').hidden=isFile;drop.hidden=!isFile;id('file').setAttribute('aria-pressed',isFile);id('mic').setAttribute('aria-pressed',!isFile);draw();if(ok)idle()}
 id('mic').onclick=()=>mode(false);id('file').onclick=()=>mode(true)
 const engine=new Worker('engine.js'),model='zh.tzf'
@@ -75,13 +76,13 @@ function release(){
 }
 function finish(msg){
  release();busy=false;controls();save()
- if(msg)status(msg);else if(!out.value||out.value===previousText)status('未检测到语音，请重试');else idle()
+ if(msg)status(msg);else if(!out.value||out.value===previousText)status('noSpeech');else idle()
 }
-engine.onerror=e=>{ok=false;finish('引擎异常，请刷新重试');console.error(e)}
+engine.onerror=e=>{ok=false;finish('fail');console.error(e)}
 engine.onmessage=({data:m})=>{
  if(m.type==='loaded'){ok=true;idle();controls()}
- if(m.type==='error'){console.error(m.text);finish('识别失败，请刷新重试')}
- if(m.type==='progress')status('正在转写 '+Math.round(100*m.done)+'%')
+ if(m.type==='error'){console.error(m.text);finish('fail')}
+ if(m.type==='progress')status('working',false,' '+Math.round(100*m.done)+'%')
  if(m.type==='events'){
  let tail=[]
  for(const e of m.ev){
@@ -98,18 +99,18 @@ engine.onmessage=({data:m})=>{
 }
 Promise.all(['tinyasr.wasm','silero_vad.onnx.gz','zh.tzf.gz'].map(get)).then(([wasm,vad,buf])=>{
  send('init',{wasm,vad},[wasm,vad]);send('model',{buf},[buf])
-}).catch(e=>{status('模型加载失败，请检查应用文件并刷新');console.error(e)})
-function stop(){if(!live)return;release();controls();status('正在整理文本…');send('stop')}
+}).catch(e=>{status('modelError');console.error(e)})
+function stop(){if(!live)return;release();controls();status('finalizing');send('stop')}
 start.onclick=async()=>{
  if(live)return stop()
- busy=true;controls();status('正在连接麦克风…')
+ busy=true;controls();status('connecting')
  try{
  ac=new AudioContext({sampleRate:16000});await ac.resume()
  stream=await navigator.mediaDevices.getUserMedia({audio:true})
  await ac.audioWorklet.addModule('capture.js')
  node=new AudioWorkletNode(ac,'capture',{channelCount:1,channelCountMode:'explicit'})
  ac.createMediaStreamSource(stream).connect(node).connect(ac.destination)
- previousText=out.value;words=[];frames=0;clock(0);levels=[];live=true;controls();send('start');status('正在录音 · 实时转写',true)
+ previousText=out.value;words=[];frames=0;clock(0);levels=[];live=true;controls();send('start');status('recording',true)
  stream.getAudioTracks()[0].onended=stop
  node.port.onmessage=({data:x})=>{
  if(!live||paused)return
@@ -117,14 +118,13 @@ start.onclick=async()=>{
  levels.push(Math.min(1,Math.sqrt(x.reduce((v,n)=>v+n*n,0)/x.length)*9));if(levels.length>200)levels.shift()
  if(frames%1024===0)draw();send('audio',{x},[x.buffer])
  }
- }catch(e){console.error(e);finish(e.name==='NotAllowedError'?'请允许麦克风权限后重试':'麦克风不可用，请检查设备并使用 HTTPS 或 localhost')}
+ }catch(e){console.error(e);finish(e.name==='NotAllowedError'?'permission':'unavailable')}
 }
-pause.onclick=()=>{paused=!paused;controls();status(paused?'录音已暂停':'正在录音 · 实时转写',!paused)}
+pause.onclick=()=>{paused=!paused;controls();status(paused?'paused':'recording',!paused)}
 window.addEventListener('pagehide',()=>{if(busy&&out.value.trim())save();stop()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&busy&&out.value.trim())save()})
 if(!isSecureContext){
  mode(true)
- id('mic').innerHTML=icon('mic')+'手机录音'
  id('mic').onclick=()=>{
   const input=document.createElement('input')
   input.type='file';input.accept='audio/*';input.setAttribute('capture','user')
@@ -135,34 +135,34 @@ if(!isSecureContext){
 }
 async function transcribe(file){
  if(!file||busy||!ok)return
- busy=true;controls();status('正在解码音频…')
+ busy=true;controls();status('decoding')
  try{
  const dec=await new OfflineAudioContext(1,1,16000).decodeAudioData(await file.arrayBuffer())
  const x=new Float32Array(dec.length)
  for(let c=0;c<dec.numberOfChannels;c++){const a=dec.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=a[i]/dec.numberOfChannels}
- reset();status('正在转写…');send('file',{x},[x.buffer])
- }catch(e){console.error(e);finish('无法解码，请尝试 WAV 或 MP3 文件')}
+ reset();status('working');send('file',{x},[x.buffer])
+ }catch(e){console.error(e);finish('format')}
 }
 drop.onclick=()=>id('pick').click()
 id('pick').onchange=e=>{transcribe(e.target.files[0]);e.target.value=''}
 drop.ondragover=e=>e.preventDefault();drop.ondrop=e=>{e.preventDefault();transcribe(e.dataTransfer.files[0])}
 id('fresh').onclick=()=>{reset();remember();if(ok)idle()}
-id('copy').onclick=async()=>{try{await navigator.clipboard.writeText(out.value);tip('已复制')}catch{out.select();tip('请手动复制选中文本')}}
-id('save').onclick=()=>{const a=document.createElement('a');a.download='声笺-'+docId+'.txt';a.href=URL.createObjectURL(new Blob(['\ufeff',out.value],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+id('copy').onclick=async()=>{try{await navigator.clipboard.writeText(out.value);tip(t('copied'))}catch{out.select();tip(t('manual'))}}
+id('save').onclick=()=>{const a=document.createElement('a');a.download=t('brand')+'-'+docId+'.txt';a.href=URL.createObjectURL(new Blob(['\ufeff',out.value],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const dialog=$('dialog'),list=id('list')
 function modal(title,body){$('dialog h2').textContent=title;list.textContent=body;dialog.showModal()}
 id('closeBtn').onclick=()=>dialog.close()
 id('historyBtn').onclick=()=>{
- refreshNotes();modal('历史记录 · '+records.length+' 篇',records.length?'最近修改的文稿排在前面，点击可继续录音。':'暂无转写记录')
+ refreshNotes();modal(t('history')+' · '+records.length,records.length?'':t('empty'))
  for(const r of records){
  const row=document.createElement('div'),open=document.createElement('button'),del=document.createElement('button')
- row.className='row';open.textContent=new Date(r.updated||r.id).toLocaleString('zh-CN')+' · '+r.text.trim().length+' 字';open.append(document.createElement('br'),r.text.slice(0,60))
+ row.className='row';open.textContent=new Date(r.updated||r.id).toLocaleString(ui)+' · '+r.text.trim().length+' '+t('chars');open.append(document.createElement('br'),r.text.slice(0,60))
  open.onclick=()=>{restore(r);dialog.close()}
- del.textContent='删除';del.onclick=()=>{
-  if(!confirm('永久删除这条转写记录？'))return
+ tool(del,'remove','trash');del.classList.add('trash');del.onclick=()=>{
+  if(!confirm(t('confirm')))return
   refreshNotes()
   const next=records.filter(i=>i.id!==r.id)
-  try{localStorage.setItem('notes',JSON.stringify(next))}catch{alert('删除失败，请检查浏览器存储权限');return}
+  try{localStorage.setItem('notes',JSON.stringify(next))}catch{alert(t('deleteError'));return}
   records=next
   if(docId===r.id){reset();remember()}
   dialog.close();id('historyBtn').click()
@@ -175,8 +175,59 @@ try{
  const last=selected===null?records[0]:records.find(r=>r.id===Number(selected))
  if(last)restore(last)
 }catch{}
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstall=e})
-id('install').onclick=async()=>{if(promptInstall){await promptInstall.prompt();promptInstall=null}else modal('安装声笺','在 Chrome 或 Edge 浏览器菜单中选择「安装应用」。在 iPhone 上，请用 Safari 打开，点击分享，再选择「添加到主屏幕」。')}
-if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)id('install').hidden=true
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>tip('离线缓存不可用'))
+
+Object.assign(paths,{
+ trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+ qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 0v4m4 0h3m0-7v-1',
+ close:'M6 6l12 12M6 18L18 6',
+ compose:'M12 4H4v16h16v-8M10 14l1-4 8-8 3 3-8 8z',
+ pause:'M8 5v14M16 5v14',resume:'M6 4l13 8-13 8Z',
+ file:'M5 3h10l4 4v14H5zM14 3v5h5M8 14v2m4-5v7m4-5v3',
+ install:'M4 12v8h16v-8M12 15V2m-4 4 4-4 4 4',
+ copy:'M8 8h13v13H8zM4 16H3V3h13v1'
+})
+const desktop=document.documentElement.hasAttribute('data-desktop')
+const picker=id('ui'),scriptChoice=id('lang')
+for(const code of codes)picker.add(new Option(languages[code],code))
+picker.value=ui
+try{scriptChoice.value=localStorage.getItem('shengjian.script')==='zh-Hant'||(!localStorage.getItem('shengjian.script')&&ui==='zh-Hant')?'zh-Hant':'zh-Hans'}catch{}
+scriptChoice.onchange=()=>{try{localStorage.setItem('shengjian.script',scriptChoice.value)}catch{}}
+function label(el,k){el.title=t(k);el.setAttribute('aria-label',t(k))}
+function tool(el,k,symbol){label(el,k);el.innerHTML=icon(symbol);el.classList.add('tool')}
+function renderUI(){
+ document.documentElement.lang=ui
+ document.title=t('brand')+' · '+t('text')
+ $('nav strong').textContent=t('brand')
+ label(picker,'language');label(scriptChoice,'script')
+ scriptChoice.options[0].text=t('simple');scriptChoice.options[1].text=t('traditional')
+ for(const [name,key,symbol] of [['historyBtn','history','history'],['install',desktop?'phone':'install',desktop?'qr':'install'],['copy','copy','copy'],['save','save','download'],['fresh','fresh','compose'],['closeBtn','close','close']])tool(id(name),key,symbol)
+ for(const key of ['mic','file']){label(id(key),key);id(key).innerHTML=icon(key)+t(key)}
+ $('#drop b').textContent=t('drop')
+ $('.paper h2').innerHTML=icon('doc')+t('text')
+ out.placeholder=t('placeholder');out.setAttribute('aria-label',t('text'))
+ $('footer').innerHTML=icon('lock')+t('private')
+ count();controls();status(statusKey,statusReady,statusSuffix);draw()
+}
+picker.onchange=()=>{ui=picker.value;try{localStorage.setItem('shengjian.ui',ui)}catch{}renderUI()}
+function installGuide(){
+ modal(t('brand'),'')
+ const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;list.append(el)}
+ if(desktop){
+ const img=new Image(222,222);img.src='phone.png';img.alt=t('phone');img.className='qr';list.append(img)
+ line('b',t('scan'))
+ }
+ line('p','iPhone · '+t('apple'))
+ line('p','Android · '+t('android'))
+ line('small',t('setup'))
+}
+renderUI()
+if(desktop){
+ id('install').onclick=installGuide
+ if(location.hash==='#phone'){history.replaceState(null,'',location.pathname);installGuide()}
+}else{
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstall=e})
+ id('install').onclick=async()=>{if(promptInstall){await promptInstall.prompt();promptInstall=null}else installGuide()}
+ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)id('install').hidden=true
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>tip(t('offline')))
+}
 
