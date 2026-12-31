@@ -11,7 +11,7 @@ function preferred(){
 }
 let ui=preferred()
 const messages={
- brand:'声笺|聲箋|VoxNote|VoxNote|VoxNote|VoxNote|VoxNote',
+ brand:'声墨|聲墨|VoxInk|VoxInk|VoxInk|VoxInk|VoxInk',
  language:'界面语言|介面語言|Interface language|Langue de l’interface|Idioma de la interfaz|表示言語|Anzeigesprache',
  script:'普通话转写格式|國語轉寫格式|Mandarin output|Écriture du mandarin|Escritura del mandarín|中国語の表記|Mandarin-Schrift',
  simple:'简体中文|簡體中文|Simplified Chinese|Chinois simplifié|Chino simplificado|中国語（簡体字）|Chinesisch (vereinfacht)',

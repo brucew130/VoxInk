@@ -1,8 +1,8 @@
-# VoxNote · 声笺
+# VoxInk · 声墨
 
-[Open VoxNote](https://brucew130.github.io/shengjian/) · [简体中文](README.md) · [Report an issue](https://github.com/brucew130/shengjian/issues)
+[Open VoxInk](https://brucew130.github.io/shengjian/) · [简体中文](README.md) · [Report an issue](https://github.com/brucew130/shengjian/issues)
 
-VoxNote turns spoken Mandarin into editable text in your browser. Record live or import audio, correct the transcript, then copy it or download a TXT file. [TinyASR](https://github.com/dkaraush/tinyasr) runs on your device through WebAssembly. No account or API key is required.
+VoxInk turns spoken Mandarin into editable text in your browser. Record live or import audio, correct the transcript, then copy it or download a TXT file. [TinyASR](https://github.com/dkaraush/tinyasr) runs on your device through WebAssembly. No account or API key is required.
 
 **Speech recognition supports Mandarin with Simplified or Traditional Chinese output.** The globe menu changes the interface between 简体中文, 繁體中文, English, Français, Español, 日本語 and Deutsch. Changing the interface leaves the speech model unchanged.
 
@@ -25,13 +25,13 @@ Launch the installed app online once and let it finish caching the model and app
 
 ## Privacy and storage
 
-- The hosting site serves the app and model files. Audio is processed locally. VoxNote does not upload audio or transcripts, or keep original recordings.
+- The hosting site serves the app and model files. Audio is processed locally. VoxInk does not upload audio or transcripts, or keep original recordings.
 - The browser saves transcripts locally and restores the last active note. History does not sync across devices, browsers or domains. An installed app may have a separate storage area.
 - Clearing site data, closing private browsing sessions or losing storage to eviction can remove notes. Export important transcripts. Long files are decoded in memory, so consider splitting them into shorter clips.
 
 ## Run locally or self-host
 
-VoxNote is a static PWA. No build step or inference server is required. Download the repository and run this command from its root.
+VoxInk is a static PWA. No build step or inference server is required. Download the repository and run this command from its root.
 
 ```sh
 python -m http.server 8080 --bind 127.0.0.1

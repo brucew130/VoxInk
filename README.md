@@ -1,8 +1,8 @@
-# 声笺 · VoxNote
+# 声墨 · VoxInk
 
-[打开声笺](https://brucew130.github.io/shengjian/) · [English](README.en.md) · [反馈问题](https://github.com/brucew130/shengjian/issues)
+[打开声墨](https://brucew130.github.io/shengjian/) · [English](README.en.md) · [反馈问题](https://github.com/brucew130/shengjian/issues)
 
-声笺是一款在浏览器里运行的普通话语音转写工具。可以边说边看文字，也可以导入已有录音，校对后复制或导出 TXT。识别由 [TinyASR](https://github.com/dkaraush/tinyasr) 和 WebAssembly 在设备上完成，无需注册或提供 API 密钥。
+声墨是一款在浏览器里运行的普通话语音转写工具。可以边说边看文字，也可以导入已有录音，校对后复制或导出 TXT。识别由 [TinyASR](https://github.com/dkaraush/tinyasr) 和 WebAssembly 在设备上完成，无需注册或提供 API 密钥。
 
 **识别普通话，输出简体或繁体中文。** 点顶部的地球图标可以切换界面语言，包括简体中文、繁體中文、English、Français、Español、日本語和 Deutsch。界面语言与识别模型相互独立。
 

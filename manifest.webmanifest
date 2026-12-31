@@ -1,6 +1,6 @@
 {
-  "name": "VoxNote · 声笺",
-  "short_name": "VoxNote",
+  "name": "VoxInk · 声墨",
+  "short_name": "VoxInk",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
