@@ -1,5 +1,5 @@
-const key='voxink-shell-v8'
-const files=['./','index.html','app.js','locales.js','engine.js','capture.js','style.css','192.png','512.png','manifest.webmanifest']
+const key='voxink-shell-v9'
+const files=['./','index.html','app.js','locales.js','engine.js','capture.js','style.css','192.png','512.png','manifest.webmanifest','LICENSE-TinyASR.txt','LICENSE-Silero.txt']
 const paths=new Set(files.map(f=>new URL(f,self.registration.scope).href))
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(key)
