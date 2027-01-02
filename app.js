@@ -4,7 +4,29 @@ const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 document.querySelectorAll('i').forEach(i=>i.innerHTML=icon(i.dataset.i))
 const out=$('textarea'),start=id('start'),pause=id('pause'),drop=id('drop'),statusEl=id('status'),canvas=$('canvas'),ctx=canvas.getContext('2d')
 let ok=false,busy=false,live=false,paused=false,stream,ac,node,frames=0,words=[],timer,docId=0,records=[],promptInstall
-try{records=JSON.parse(localStorage.getItem('notes')||'[]')}catch{}
+function migrateVoxinkStorage(){
+ try{
+  if(localStorage.getItem('voxink_notes')==null){
+   const old=localStorage.getItem('notes')
+   if(old){
+    const rows=JSON.parse(old)
+    if(Array.isArray(rows)&&rows.every(row=>row&&typeof row==='object'&&'id' in row&&'text' in row)){
+     localStorage.setItem('voxink_notes',old)
+     localStorage.removeItem('notes')
+    }
+   }
+  }
+  if(localStorage.getItem('voxink_activeNote')==null){
+   const old=localStorage.getItem('activeNote')
+   if(old!=null&&/^\d+$/.test(old)){
+    localStorage.setItem('voxink_activeNote',old)
+    localStorage.removeItem('activeNote')
+   }
+  }
+ }catch{}
+}
+migrateVoxinkStorage()
+try{records=JSON.parse(localStorage.getItem('voxink_notes')||'[]')}catch{}
 function tip(t){$('output').hidden=false;$('output').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('output').hidden=true,3500)}
 let statusKey='loading',statusReady=false,statusSuffix=''
 function status(key,ready=false,suffix=''){statusKey=key;statusReady=ready;statusSuffix=suffix;statusEl.textContent=t(key)+suffix;statusEl.classList.toggle('ok',ready)}
@@ -20,9 +42,9 @@ function controls(){
 }
 function count(){id('count').textContent=out.value.replace(/\s/g,'').length+' '+t('chars');id('copy').disabled=id('save').disabled=!out.value}
 let lastSaved=0
-function remember(){try{localStorage.setItem('activeNote',String(docId))}catch{}}
+function remember(){try{localStorage.setItem('voxink_activeNote',String(docId))}catch{}}
 function refreshNotes(){
- try{const rows=JSON.parse(localStorage.getItem('notes')||'[]');if(Array.isArray(rows))records=rows}catch{}
+ try{const rows=JSON.parse(localStorage.getItem('voxink_notes')||'[]');if(Array.isArray(rows))records=rows}catch{}
 }
 function save(){
  count()
@@ -32,7 +54,7 @@ function save(){
  const next=records.filter(r=>r.id!==docId)
  if(out.value.trim())next.unshift({id:docId,text:out.value,updated:Date.now()})
  try{
-  localStorage.setItem('notes',JSON.stringify(next))
+  localStorage.setItem('voxink_notes',JSON.stringify(next))
   records=next;remember();lastSaved=Date.now()
  }catch{tip(t('storage'))}
 }
@@ -153,7 +175,7 @@ id('historyBtn').onclick=()=>{
   if(!confirm(t('confirm')))return
   refreshNotes()
   const next=records.filter(i=>i.id!==r.id)
-  try{localStorage.setItem('notes',JSON.stringify(next))}catch{alert(t('deleteError'));return}
+  try{localStorage.setItem('voxink_notes',JSON.stringify(next))}catch{alert(t('deleteError'));return}
   records=next
   if(docId===r.id){reset();remember()}
   dialog.close();id('historyBtn').click()
@@ -412,7 +434,7 @@ async function installApp(){
  installFallback()
 }
 try{
- const selected=localStorage.getItem('activeNote')
+ const selected=localStorage.getItem('voxink_activeNote')
  const last=selected===null?records[0]:records.find(r=>r.id===Number(selected))
  if(last)restore(last)
 }catch{}
