@@ -42,6 +42,8 @@ const messages={
  confirm:'永久删除这篇转写？|要永久刪除這篇轉寫嗎？|Permanently delete this transcript?|Supprimer définitivement cette transcription ?|¿Eliminar esta transcripción definitivamente?|この文字起こしを完全に削除しますか？|Dieses Transkript endgültig löschen?',
  empty:'暂无转写记录|尚無轉寫紀錄|No transcripts yet|Aucune transcription|Aún no hay transcripciones|まだ履歴がありません|Noch keine Transkripte',
  private:'音频在本机处理，记录仅保存在此浏览器|音訊在本機處理，紀錄僅存於此瀏覽器|Audio stays on this device. History is saved in this browser.|Audio traité sur cet appareil. Historique conservé dans ce navigateur.|El audio se procesa en este dispositivo. El historial se guarda en este navegador.|音声は端末内で処理し、履歴はこのブラウザに保存します。|Audio bleibt auf diesem Gerät. Der Verlauf wird im Browser gespeichert.',
+ licenses:'开源许可证|開源授權|Open-source licenses|Licences open source|Licencias de código abierto|オープンソースライセンス|Open-Source-Lizenzen',
+ yodas:'TinyASR 模型主要基于 YODAS v3（CC BY 3.0）训练|TinyASR 模型主要基於 YODAS v3（CC BY 3.0）訓練|TinyASR models were trained primarily on YODAS v3 (CC BY 3.0)|Les modèles TinyASR ont été entraînés principalement sur YODAS v3 (CC BY 3.0)|Los modelos TinyASR se entrenaron principalmente con YODAS v3 (CC BY 3.0)|TinyASR のモデルは主に YODAS v3（CC BY 3.0）で学習されています|TinyASR-Modelle wurden hauptsächlich mit YODAS v3 (CC BY 3.0) trainiert',
  ready:'普通话模型已就绪|國語模型已就緒|Mandarin model ready|Modèle de mandarin prêt|Modelo de mandarín listo|中国語（標準語）の認識準備完了|Mandarin-Modell bereit',
  loading:'正在加载本地模型…|正在載入本機模型…|Loading local model…|Chargement du modèle…|Cargando modelo local…|モデルを読み込み中…|Lokales Modell wird geladen…',
  recording:'正在录音|錄音中|Recording|Enregistrement en cours|Grabando|録音中|Aufnahme läuft',

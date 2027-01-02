@@ -25,6 +25,12 @@ textarea{resize:none;min-height:150px}
 #list small{display:block;border-top:1px solid #eee;margin-top:18px;padding-top:12px}
 dialog{border-radius:20px;max-height:92dvh}dialog::backdrop{backdrop-filter:blur(5px)}
 footer{line-height:1.55;text-align:center}footer svg{flex:none}
+footer.licenses{flex-wrap:wrap;gap:4px 10px;margin:6px auto 28px;max-width:100%;padding:0 8px}
+footer.licenses a{color:#5f676d;text-decoration:underline;text-underline-offset:2px;font-size:12px}
+footer.licenses a:hover{color:#202327}
+footer.licenses a:focus-visible{outline:3px solid #f69a80;outline-offset:2px}
+footer.licenses small{color:#8a9096;font-size:12px}
+footer.licenses small[data-k="yodas"]{flex:1 0 100%}
 #pause{border-radius:50%}#start svg{flex:none}
 @media(max-width:640px){
  nav{gap:0;padding:0 10px}nav strong{font-size:17px;white-space:nowrap;margin-left:6px}
@@ -38,6 +44,8 @@ footer{line-height:1.55;text-align:center}footer svg{flex:none}
  .paper h2{font-size:16px}.paper>.row:first-child{gap:0}
  .paper{padding:10px 14px 14px}
  footer{padding:0 14px;font-size:12px}
+ footer.licenses{margin:4px auto 20px;padding:0 8px;gap:3px 8px}
+ footer.licenses a,footer.licenses small{font-size:11px}
  #drop{padding:10px}
 }
 @media(max-width:510px){

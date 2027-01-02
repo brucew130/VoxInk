@@ -354,6 +354,8 @@ function renderUI(){
  $('.paper h2').innerHTML=icon('doc')+t('text')
  out.placeholder=t('placeholder');out.setAttribute('aria-label',t('text'))
  $('footer').innerHTML=icon('lock')+t('private')
+ $('footer.licenses [data-k="licenses"]').textContent=t('licenses')
+ $('footer.licenses [data-k="yodas"]').textContent=t('yodas')
  count();controls();status(statusKey,statusReady,statusSuffix);draw()
 }
 picker.onchange=()=>{ui=picker.value;try{localStorage.setItem('shengjian.ui',ui)}catch{}renderUI()}
